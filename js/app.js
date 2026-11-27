@@ -55,6 +55,12 @@
     flightTimes: []
   };
 
+  // Missão "Destruir Lua": a velocidade da Estrela da Morte (214) tem um teto fixo,
+  // independente do nível de motor e de bónus. Se o motor não chegar a este valor,
+  // usa-se o valor calculado (o menor dos dois).
+  const MOON_DESTROY_EDM_SPEED_CAP = 310;
+  let moonCapApplied = false; // true se o teto reduziu a velocidade no cálculo atual
+
   // ======================================================================
   // 2) HELPERS
   // ======================================================================
@@ -158,10 +164,10 @@
   // ======================================================================
 
   const SHIP_LABELS = [
-    "Cargueiro Pequeno","Cargueiro Grande","Caça Ligeiro","Caça Pesado",
+    "Pequeno Cargueiro","Grande Cargueiro","Caça Ligeiro","Caça Pesado",
     "Cruzador","Nave de Batalha","Nave Colonização","Reciclador",
-    "Sonda Esp.","Bombardeiro","Satélite","Destruidor",
-    "Estrela da Morte","Interceptor","Ceifeira","Exploradora"
+    "Sonda","Bombardeiro","Satélite","Destruidor",
+    "Estrela da Morte","Interceptor","Ceifeiro","Exploradora"
   ];
 
   const SHIP_IDS = [
@@ -337,7 +343,14 @@
     const lfBonus = Math.ceil(baseSpeed * (lfSpeedPct / 100));
     speed += lfBonus;
 
-    const final = Math.round(speed);
+    let final = Math.round(speed);
+
+    // Teto da EDM em missões de destruir lua (aplica-se depois de todos os bónus)
+    if (state.mission === "destroy" && shipId === 214 && final > MOON_DESTROY_EDM_SPEED_CAP) {
+      final = MOON_DESTROY_EDM_SPEED_CAP;
+      moonCapApplied = true;
+    }
+
     return final > 0 ? final : 0;
   }
 
@@ -695,7 +708,9 @@
       // Limpa dados anteriores do Quadro 7
       state.flightTimes = [];
 
+      moonCapApplied = false;
       const calculatedMinSpeed = getMinSpeed(shipsData, driveBonuses);
+      updateMoonCapHint();
       if (!calculatedMinSpeed) {
         setText("minspeed-read", "—");
         setText("distance-read", "—");
@@ -1029,6 +1044,16 @@
         recalc();
       });
     }
+  }
+
+  // ======================================================================
+  // 14b) AVISO DO TETO DA EDM (missão "Destruir Lua")
+  // ======================================================================
+
+  function updateMoonCapHint() {
+    const hint = $("moon-destroy-hint");
+    if (!hint) return;
+    hint.style.display = moonCapApplied ? "block" : "none";
   }
 
   // ======================================================================
